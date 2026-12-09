@@ -70,7 +70,20 @@ class PaymentTransaction(models.Model):
             return
 
         reference = notification_data.get('reference')
-        self.provider_reference = f"ifthenpay_{reference}" 
+
+        # The transaction may already have been confirmed (e.g. iframe callback followed by the
+        # s2s callback): don't process it twice, otherwise the invoice payment is created twice.
+        if self.state == 'done':
+            _logger.info("ifthenpay: Transaction %s already done, notification ignored.", self.reference)
+            return
+
+        # Store the ifthenpay TransactionId when known: it prevents the same txid from being
+        # reused to confirm another transaction.
+        txid = notification_data.get('txid')
+        if txid:
+            self.provider_reference = txid
+        elif not self.provider_reference:
+            self.provider_reference = f"ifthenpay_{reference}"
 
         self._set_done()
 

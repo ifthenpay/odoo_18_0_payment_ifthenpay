@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
+import json
 import logging
+from urllib.parse import unquote
 import werkzeug # Para redirecionamentos
 from werkzeug.exceptions import BadRequest
 from odoo import http
@@ -9,7 +11,44 @@ from odoo.tools.translate import _
 
 _logger = logging.getLogger(__name__)
 
+
+def _ifthenpay_normalize_ref(value):
+    return unquote(str(value or '')).strip()
+
+
 class IfthenpayController(http.Controller):
+
+    @staticmethod
+    def _ifthenpay_tx_matches(tx, tx_id_ifthen, return_tx):
+        """ Ensure the ifthenpay transaction returned by the status API belongs to this Odoo
+        transaction: same reference (OrderId), same amount, and the TransactionId has not
+        already been used to confirm another Odoo transaction. """
+        order_id = _ifthenpay_normalize_ref(return_tx.get('OrderId'))
+        if order_id != _ifthenpay_normalize_ref(tx.reference):
+            _logger.warning("ifthenpay: OrderId %s does not match transaction %s (txid %s).",
+                            order_id, tx.reference, tx_id_ifthen)
+            return False
+
+        try:
+            ifthenpay_amount = float(return_tx.get('Amount') or 0)
+        except (TypeError, ValueError):
+            ifthenpay_amount = 0.0
+        if abs(ifthenpay_amount - tx.amount) > 0.001:
+            _logger.warning("ifthenpay: Amount %s does not match transaction %s amount %s (txid %s).",
+                            return_tx.get('Amount'), tx.reference, tx.amount, tx_id_ifthen)
+            return False
+
+        already_used = request.env['payment.transaction'].sudo().search_count([
+            ('provider_code', '=', 'ifthenpay'),
+            ('provider_reference', '=', tx_id_ifthen),
+            ('id', '!=', tx.id),
+        ])
+        if already_used:
+            _logger.warning("ifthenpay: txid %s already used by another transaction (current %s).",
+                            tx_id_ifthen, tx.reference)
+            return False
+
+        return True
 
     @http.route('/payment/ifthenpay/submit_payment', type='json', auth='public', csrf=False, website=True)
     def submit_payment(self, provider_id, method_code=None, tx_reference=None, extra_data=None):
@@ -181,7 +220,8 @@ class IfthenpayController(http.Controller):
                 try:
                     return_tx = tx._ifthenpay_poll_status(tx_id_ifthen)
 
-                    if return_tx and return_tx.get("PaymentMethod") in ("CCARD", "APPLE", "GOOGLE"):
+                    if return_tx and return_tx.get("PaymentMethod") in ("CCARD", "APPLE", "GOOGLE") \
+                            and self._ifthenpay_tx_matches(tx, tx_id_ifthen, return_tx):
                         get_params['apk'] = provider.ifthenpay_api_key
                         request.env['payment.transaction'].sudo()._handle_notification_data('ifthenpay', get_params)
                         return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template', {
