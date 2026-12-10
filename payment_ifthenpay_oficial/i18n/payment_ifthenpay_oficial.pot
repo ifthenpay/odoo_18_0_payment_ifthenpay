@@ -1,0 +1,380 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* payment_ifthenpay_oficial
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20260813\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-10 11:19+0000\n"
+"PO-Revision-Date: 2026-12-10 11:19+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_api_key
+msgid "APIToken (backoffice)"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_accounts_info
+msgid "Accounts"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "An error occurred while processing the payment with ifthenpay."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "An error occurred while processing the payment:"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid ""
+"An error occurred while trying to process the payment with ifthenpay. Please"
+" try again."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid ""
+"An internal error has occurred: the ifthenpay payment modal has not loaded "
+"correctly on the page."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "An unexpected error occurred: %s"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Awaiting payment confirmation."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.ifthenpay_checkout_modal
+msgid "Close"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__code
+msgid "Code"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.ifthenpay_checkout_modal
+msgid "Complete your payment with ifthenpay"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "Configuration Error"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_expiry_days
+msgid "Deadline"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__display_name
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_transaction__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_email_account
+msgid "E-mail"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/models/payment_provider.py:0
+msgid "Error retrieving response from ifthenpay API: %s"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/models/payment_provider.py:0
+msgid "Failed to create ifthenpay payment: %s"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_gateway_key
+msgid "Gateway Key"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_gateway_key
+msgid "Gateway Key provided by ifthenpay."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__id
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_transaction__id
+msgid "ID"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Invalid or expired transaction."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Invalid payment provider."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/models/payment_provider.py:0
+msgid "Invalid response from ifthenpay. Please contact support."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_accounts_info
+msgid "List of accounts or data provided by ifthenpay. One per line."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template
+msgid "Loading"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.payment_ifthenpay_oficial_icons_container
+msgid "Loading payment methods..."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_store_name
+msgid "Name of your store."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "Payment Cancelled"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "Payment Failed"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model,name:payment_ifthenpay_oficial.model_payment_provider
+msgid "Payment Provider"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model,name:payment_ifthenpay_oficial.model_payment_transaction
+msgid "Payment Transaction"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Payment cancelled."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Payment completed successfully!"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Payment error."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Payment initiated with ifthenpay, awaiting confirmation."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_expiry_days
+msgid "Payment link expiration period."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Payment provider configuration error."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template
+msgid "Processing your payment..."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.ifthenpay_checkout_modal
+msgid "Redirecting to ifthenpay..."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__url_base
+msgid "Store URL."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_store_name
+msgid "Store name"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_api_key
+msgid "The APIToken provided by ifthenpay."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "The payment failed or was cancelled."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "The payment has been canceled. Please try again."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "The payment was not completed successfully."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "The payment with ifthenpay failed. Please try again."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_email_account
+msgid ""
+"The public business email solely used to identify the account with ifthenpay"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,help:payment_ifthenpay_oficial.field_payment_provider__code
+msgid "The technical code of this payment provider."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "There was an error in the payment."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Transaction not found."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__url_base
+msgid "URL"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/models/payment_provider.py:0
+msgid "Unable to connect to ifthenpay because the provider is disabled."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/models/payment_provider.py:0
+msgid "Unable to connect to ifthenpay."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/models/payment_provider.py:0
+msgid "Unable to connect to ifthenpay. Please try again later."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-javascript
+#: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
+msgid "Unexpected response from the ifthenpay server."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid "Unsupported payment method."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:payment.provider,auth_msg:payment_ifthenpay_oficial.payment_provider_ifthenpay
+msgid "Your payment has been authorized."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:payment.provider,cancel_msg:payment_ifthenpay_oficial.payment_provider_ifthenpay
+msgid "Your payment has been cancelled."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:payment.provider,pending_msg:payment_ifthenpay_oficial.payment_provider_ifthenpay
+msgid "Your payment has been processed but is waiting for approval."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:payment.provider,done_msg:payment_ifthenpay_oficial.payment_provider_ifthenpay
+msgid "Your payment has been processed."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/controllers/main.py:0
+msgid ""
+"Your payment is being processed and awaiting confirmation. Please wait."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:account.payment.method,name:payment_ifthenpay_oficial.payment_method_ifthenpay_account
+#: model:payment.method,name:payment_ifthenpay_oficial.payment_method_ifthenpay_provider
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.ifthenpay_checkout_modal
+msgid "ifthenpay"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model:ir.model.fields.selection,name:payment_ifthenpay_oficial.selection__payment_provider__code__ifthenpay
+#: model:payment.provider,name:payment_ifthenpay_oficial.payment_provider_ifthenpay
+msgid "ifthenpay gateway"
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.acquirer_form_ifthenpay
+msgid ""
+"ifthenpay has no test environment: payments made in test mode are real. "
+"While the provider is unpublished, it is only shown to internal users."
+msgstr ""

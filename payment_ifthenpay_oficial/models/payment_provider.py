@@ -3,7 +3,6 @@ import json
 import requests
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
-from odoo.http import request
 from urllib.parse import quote
 import logging
 
@@ -20,56 +19,29 @@ class PaymentProvider(models.Model):
     )
     
     # --- Campos de Configuração da ifthenpay ---
-    ifthenpay_api_key = fields.Char(_("APIToken (backoffice)"), required_if_provider='ifthenpay', groups='base.group_user', help=_("The APIToken provided by ifthenpay."))
+    # Field labels and help texts are exported for translation automatically: no `_()` here.
+    ifthenpay_api_key = fields.Char("APIToken (backoffice)", required_if_provider='ifthenpay', groups='base.group_user', help="The APIToken provided by ifthenpay.")
     ifthenpay_email_account = fields.Char(
-        string=_("E-mail"),
-        help=_("The public business email solely used to identify the account with ifthenpay"),
+        string="E-mail",
+        help="The public business email solely used to identify the account with ifthenpay",
         default=lambda self: self.env.company.email,
         readonly=True
     )
-    ifthenpay_store_name = fields.Char(_("Store name"), groups='base.group_user', help=_("Name of your store."), readonly=True)
-    ifthenpay_gateway_key = fields.Char(_("Gateway Key"), groups='base.group_user', required_if_provider='ifthenpay', help=_("Gateway Key provided by ifthenpay."), readonly=True)
-    ifthenpay_expiry_days = fields.Char(_("Deadline"), groups='base.group_user', help=_("Payment link expiration period."), readonly=True)
-    url_base = fields.Char(_("URL"), groups='base.group_user', help=_("Store URL."), readonly=True)
+    ifthenpay_store_name = fields.Char("Store name", groups='base.group_user', help="Name of your store.", readonly=True)
+    ifthenpay_gateway_key = fields.Char("Gateway Key", groups='base.group_user', required_if_provider='ifthenpay', help="Gateway Key provided by ifthenpay.", readonly=True)
+    ifthenpay_expiry_days = fields.Char("Deadline", groups='base.group_user', help="Payment link expiration period.", readonly=True)
+    url_base = fields.Char("URL", groups='base.group_user', help="Store URL.", readonly=True)
     ifthenpay_accounts_info = fields.Text(
-        string=_("Accounts"),
-        help=_("List of accounts or data provided by ifthenpay. One per line."),
+        string="Accounts",
+        help="List of accounts or data provided by ifthenpay. One per line.",
         readonly=True
     )
 
     def _get_api_url(self):
         self.ensure_one()
-        if self.state != 'enabled':
+        if self.state not in const.ACTIVE_STATES:
             return None
         return 'https://api.ifthenpay.com/gateway/pinpay/'
-
-    def _get_pay_form_inputs(self, transaction_values):
-        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url')
-        
-        # 'transaction_values' é o dicionário de dados da transação do Odoo
-        ifthenpay_tx_values = {
-            'chave': self.ifthenpay_api_key,
-            'referencia': transaction_values['reference'],
-            'valor': "%.2f" % transaction_values['amount'],
-            'moeda': transaction_values['currency'].name,
-            'store_name': self.ifthenpay_store_name,
-            'email_account': self.ifthenpay_email_account,
-            'url_back': '%s/payment/ifthenpay/return' % base_url,
-            'url_cancel': '%s/payment/ifthenpay/cancel' % base_url,
-            'ifthenpay_gateway_key': self.ifthenpay_gateway_key,
-            'ifthenpay_expiry_days': self.ifthenpay_expiry_days,
-            'url_base': self.url_base, 
-            # Adicionar outros parâmetros específicos
-        }
-
-        return ifthenpay_tx_values
-
-    def _get_form_action_url(self, transaction_values): 
-        self.ensure_one()
-        return self._get_api_url() + '/createPayment'
-
-    def _ifthenpay_verify_signature(self, incoming_values):
-        return True
 
     def _get_supported_currencies(self):
         """ Override of `payment` to return the supported currencies. """
@@ -86,22 +58,7 @@ class PaymentProvider(models.Model):
         if self.code != 'ifthenpay':
             return default_codes
         return const.DEFAULT_PAYMENT_METHOD_CODES
-    
-    def _ifthenpay_get_inline_form_values(self, currency=None):
-        """ Return a serialized JSON of the required values to render the inline form.
 
-        Note: `self.ensure_one()`
-
-        :param res.currency currency: The transaction currency.
-        :return: The JSON serial of the required values to render the inline form.
-        :rtype: str
-        """
-        inline_form_values = {
-            'provider_id': self.id,
-            'currency_code': currency and currency.name,
-        }
-        return json.dumps(inline_form_values)
-    
     def _ifthenpay_api_create_payment_pinpay(self, transaction):
         """
         Makes a call to the ifthenpay API to generate the payment URL.
@@ -114,12 +71,12 @@ class PaymentProvider(models.Model):
         if result is None:
             raise UserError(_("Unable to connect to ifthenpay because the provider is disabled."))
         
-        api_url = self._get_api_url() + result.get('gatewayKey')
-        if api_url is None:
+        api_base_url = self._get_api_url()
+        if api_base_url is None:
             raise UserError(_("Unable to connect to ifthenpay because the provider is disabled."))
+        api_url = api_base_url + result.get('gatewayKey')
 
         base_url = result.get('storeUrl')
-        all_fields_data = transaction.read([])
 
         selected_data_json_string = result.get('paymentData')
         payment_method = None
@@ -182,16 +139,10 @@ class PaymentProvider(models.Model):
             _logger.error("Falha ao decodificar a resposta da API ifthenpay: %s", e)
             raise UserError(_("Invalid response from ifthenpay. Please contact support."))
     
-    def _get_payment_flow(self):
-        if self.code == 'ifthenpay':
-            _logger.info(">>>>> Usando fluxo INLINE para ifthenpay (ID: %s)", self.id)
-            return 'direct'
-        return super()._get_payment_flow()
-    
     def _get_integration_api(self, token):
         self.ensure_one()
         try:
-            if self.state != 'enabled':
+            if self.state not in const.ACTIVE_STATES:
                 _logger.error("Erro por nao habilitar provider")
                 return None
 

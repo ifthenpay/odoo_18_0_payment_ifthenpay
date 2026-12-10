@@ -1,6 +1,6 @@
 {
     'name': "Payment Provider: ifthenpay gateway",
-    'version': '18.0.0.0.2',
+    'version': '19.0.0.0.1',
     'author': "ifthenpay",
     'sequence': 350,
     'category': 'Accounting/Payment Providers',
@@ -30,7 +30,8 @@ For details, refer to our Privacy Policy: https://ifthenpay.com/politica-de-priv
     ],
     'assets': {
         'web.assets_frontend': [
-            'payment_ifthenpay_oficial/static/src/**/*',
+            'payment_ifthenpay_oficial/static/src/interactions/**/*',
+            'payment_ifthenpay_oficial/static/src/css/**/*',
         ],
     },
     'post_init_hook': 'post_init_hook',

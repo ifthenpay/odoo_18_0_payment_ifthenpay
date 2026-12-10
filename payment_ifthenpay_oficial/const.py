@@ -4,6 +4,10 @@ SUPPORTED_CURRENCIES = (
     'EUR',
 )
 
+# Provider states in which the ifthenpay API is used. ifthenpay has no sandbox: in test mode the
+# real API is used (real payments), while Odoo shows the unpublished provider to internal users only.
+ACTIVE_STATES = ('enabled', 'test')
+
 DEFAULT_PAYMENT_METHOD_CODES = {
     # Primary payment methods.
     'ifthenpay',

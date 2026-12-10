@@ -1,29 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Rendered inside the ifthenpay iframe: tells the parent page (payment form) the final status.
+         Values are passed through escaped data attributes, never injected in the script. -->
     <template id="ifthenpay_iframe_post_message_template" name="ifthenpay Iframe Post Message">
         <html lang="en">
             <head>
                 <meta charset="utf-8"/>
-                <title data-oe-translation="1">ifthenpay Payment Status</title>
-                <script type="text/javascript">
-                    if (window.parent) {
-                        window.parent.postMessage({
-                            type: 'ifthenpay_payment_status',
-                            status: '<t t-esc="payment_status"/>',
-                            message: '<t t-esc="message"/>',
-                        }, '*'); // Mude '*' para o domínio do seu Odoo para maior (ex: 'https://seusite.com')
-                    }
-                </script>
-            </head>
-            <body>
-                <p data-oe-translation="1">Processing your payment...</p>
-                <img src="/web/static/src/img/spin.png" alt="Loading" style="width: 50px; height: 50px; animation: spin 1s linear infinite;"/>
+                <title>ifthenpay Payment Status</title>
                 <style>
                     @keyframes spin {
                         0% { transform: rotate(0deg); }
                         100% { transform: rotate(360deg); }
                     }
                 </style>
+            </head>
+            <body t-att-data-status="payment_status" t-att-data-message="message">
+                <p>Processing your payment...</p>
+                <img src="/web/static/img/spin.svg" alt="Loading" style="width: 50px; height: 50px; animation: spin 1s linear infinite;"/>
+                <script type="text/javascript">
+                    if (window.parent) {
+                        window.parent.postMessage({
+                            type: 'ifthenpay_payment_status',
+                            status: document.body.dataset.status || '',
+                            message: document.body.dataset.message || '',
+                        }, '*');
+                    }
+                </script>
             </body>
         </html>
     </template>
@@ -32,20 +34,22 @@
         <html lang="en">
             <head>
                 <meta charset="utf-8"/>
-                <title data-oe-translation="1">ifthenpay Error</title>
+                <title>ifthenpay Error</title>
             </head>
             <body>
-                <p><t t-esc="title"/></p>
-                <p><t t-esc="message"/></p>
+                <p><t t-out="title"/></p>
+                <p><t t-out="message"/></p>
             </body>
         </html>
     </template>
 
+    <!-- Landing page of the ifthenpay success/error/cancel URLs, inside the iframe: forwards the
+         URL params to the parent page, which calls the iframe_callback route. -->
     <template id="ifthenpay_iframe_redirect_template" name="ifthenpay Loading">
         <html lang="en">
             <head>
                 <meta charset="utf-8"/>
-                <title data-oe-translation="1">Aguardando Confirmação...</title>
+                <title>Awaiting confirmation...</title>
                 <style>
                     body {
                         margin: 0;
@@ -80,24 +84,21 @@
                     }
                 </style>
             </head>
-            <body>
+            <body t-att-data-params="params_json">
                 <div id="ifthenpay_loading_modal">
                     <div class="spinner-border text-primary" role="status">
                         <span class="visually-hidden"></span>
                     </div>
-                    <p data-oe-translation="1"></p>
+                    <p></p>
                 </div>
+                <script type="text/javascript">
+                    var params = JSON.parse(document.body.dataset.params || '{}');
+                    window.parent.postMessage({
+                        type: 'ifthenpay_loading_ready',
+                        params: params
+                    }, '*');
+                </script>
             </body>
         </html>
-
-        <script type="text/javascript">
-            document.addEventListener('DOMContentLoaded', function() {
-                var params = <t t-raw="json.dumps(params)"/>;
-                window.parent.postMessage({
-                    type: 'ifthenpay_loading_ready',
-                    params: params
-                }, '*');
-            });
-        </script>
     </template>
 </odoo>

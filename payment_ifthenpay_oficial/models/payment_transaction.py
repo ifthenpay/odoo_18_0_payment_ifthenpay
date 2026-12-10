@@ -2,74 +2,62 @@
 import requests
 import time
 import logging
-from odoo import models, fields, _
-from odoo.exceptions import UserError
+from odoo import api, models
 
 _logger = logging.getLogger(__name__)
+
 
 class PaymentTransaction(models.Model):
     _inherit = 'payment.transaction'
 
-    def _get_tx_from_notification_data(self, provider_code, notification_data):
-        """ Override of `payment` to find the transaction based on ifthenpay notification data.
+    @api.model
+    def _extract_reference(self, provider_code, payment_data):
+        """ Override of `payment` to extract the reference from the ifthenpay payment data.
 
         :param str provider_code: The code of the provider that handled the transaction.
-        :param dict notification_data: The notification data sent by the provider.
-        :return: The transaction found.
-        :rtype: recordset of `payment.transaction`
-        :raise: `werkzeug.exceptions.BadRequest` if the data match no transaction.
-        :raise: `werkzeug.exceptions.BadRequest` if the data match multiple transactions.
+        :param dict payment_data: The payment data sent by the provider.
+        :return: The transaction reference.
+        :rtype: str
         """
-        tx = super()._get_tx_from_notification_data(provider_code, notification_data)
         if provider_code != 'ifthenpay':
-            return tx
+            return super()._extract_reference(provider_code, payment_data)
+        return payment_data.get('reference')
 
-        reference = notification_data.get('reference')
-        amount = float(notification_data.get('amount', 0.0))
+    def _extract_amount_data(self, payment_data):
+        """ Override of `payment` to extract the amount from the ifthenpay payment data.
 
-        if not reference:
-            _logger.error("ifthenpay: Missing reference in notification data: %s", notification_data)
-            raise UserError(_("Missing reference in payment notification data."))
+        ifthenpay only processes EUR (see `const.SUPPORTED_CURRENCIES`) and doesn't send the
+        currency back, so the transaction's currency is used.
 
-        tx = self.sudo().search([
-            ('reference', '=', reference),
-            ('provider_code', '=', 'ifthenpay'),
-            ('amount', '=', amount),
-        ], limit=1)
-
-        if not tx:
-            _logger.error("ifthenpay: Transaction not found for reference %s and amount %s.", 
-                          reference, amount)
-            raise UserError(_("Payment transaction not found or invalid."))
-
-        return tx
-
-    def _process_notification_data(self, notification_data):
-        """ Override of `payment` to process the transaction based on ifthenpay notification data.
-
-        :param dict notification_data: The notification data sent by the provider.
-        :return: None
-        :raise: `werkzeug.exceptions.ValidationError` if the data match no transaction.
+        :param dict payment_data: The payment data sent by the provider.
+        :return: The amount data, in the {amount: float, currency_code: str} format.
+        :rtype: dict
         """
-        super()._process_notification_data(notification_data)
         if self.provider_code != 'ifthenpay':
-            return
+            return super()._extract_amount_data(payment_data)
 
-        ifthenpay_payment_amount = float(notification_data.get('amount', 0.0))
-        token = notification_data.get('apk')
-        
-        if token != self.provider_id.sudo().ifthenpay_api_key:
-                _logger.warning("ifthenpay_s2s_callback: Token recebido (%s) NAO CORRESPONDE a API Key configurada para a transacao %s. POSSIVEL TENTATIVA DE FRAUDE.",
-                            token, self.reference)
-                self._set_error(_("Error: Invalid Token"))
-                return
+        try:
+            amount = float(payment_data.get('amount'))
+        except (TypeError, ValueError):
+            amount = None  # `_validate_amount` sets the transaction in error.
+        return {
+            'amount': amount,
+            'currency_code': self.currency_id.name,
+        }
 
-        if abs(ifthenpay_payment_amount - self.amount) > 0.001:
-            _logger.warning("ifthenpay: Amount mismatch for transaction %s.", self.reference)
-            self._set_error(_("Amount mismatch from ifthenpay notification."))
-            return
+    def _apply_updates(self, payment_data):
+        """ Override of `payment` to update the transaction based on the ifthenpay payment data.
 
-        reference = notification_data.get('reference')
+        The anti-phishing key of the server-to-server callback is checked by the controller before
+        the payment data reaches this method, and the amount by `_validate_amount`.
+
+        Note: `self.ensure_one()` from `_process`
+
+        :param dict payment_data: The payment data sent by the provider.
+        :return: None
+        """
+        if self.provider_code != 'ifthenpay':
+            return super()._apply_updates(payment_data)
 
         # The transaction may already have been confirmed (e.g. iframe callback followed by the
         # s2s callback): don't process it twice, otherwise the invoice payment is created twice.
@@ -79,15 +67,16 @@ class PaymentTransaction(models.Model):
 
         # Store the ifthenpay TransactionId when known: it prevents the same txid from being
         # reused to confirm another transaction.
-        txid = notification_data.get('txid')
+        txid = payment_data.get('txid')
         if txid:
             self.provider_reference = txid
         elif not self.provider_reference:
-            self.provider_reference = f"ifthenpay_{reference}"
+            self.provider_reference = f"ifthenpay_{self.reference}"
 
         self._set_done()
 
-        if 'inv' in reference.lower():
+        # Create the invoice payment right away instead of waiting for the post-processing cron.
+        if self.state == 'done' and self.invoice_ids and not self.payment_id:
             _logger.info("ifthenpay: Transaction invoice %s processed", self.reference)
             self._create_payment()
 
