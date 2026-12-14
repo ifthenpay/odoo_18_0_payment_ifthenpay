@@ -75,7 +75,7 @@ class PaymentTransaction(models.Model):
 
         self._set_done()
 
-        # Create the invoice payment right away instead of waiting for the post-processing cron.
+        # Create the invoice payment right away instead of waiting for the post-processing.
         if self.state == 'done' and self.invoice_ids and not self.payment_id:
             _logger.info("ifthenpay: Transaction invoice %s processed", self.reference)
             self._create_payment()

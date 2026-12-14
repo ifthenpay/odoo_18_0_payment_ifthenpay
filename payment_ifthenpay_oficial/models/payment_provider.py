@@ -37,6 +37,13 @@ class PaymentProvider(models.Model):
         readonly=True
     )
 
+    def _ifthenpay_get_base_url(self):
+        """ Return the URL of this Odoo (the provider's website domain, else `web.base.url`),
+        without trailing slash. Used instead of the store URL of the ifthenpay backoffice, which
+        is typed by hand and may be outdated. """
+        self.ensure_one()
+        return (self.get_base_url() or '').rstrip('/')
+
     def _get_api_url(self):
         self.ensure_one()
         if self.state not in const.ACTIVE_STATES:
@@ -76,7 +83,7 @@ class PaymentProvider(models.Model):
             raise UserError(_("Unable to connect to ifthenpay because the provider is disabled."))
         api_url = api_base_url + result.get('gatewayKey')
 
-        base_url = result.get('storeUrl')
+        base_url = self._ifthenpay_get_base_url()
 
         selected_data_json_string = result.get('paymentData')
         payment_method = None
@@ -114,6 +121,7 @@ class PaymentProvider(models.Model):
             'btnCloseUrl': cancel_url,
             'cms': 'ODOO',
             'expiryDays': result.get('expiryDays'),
+            "otp": "true",
             # 'lang': request.env.lang.split('_')[0] if requests else 'pt', # Exemplo: idioma
         }
 
@@ -176,7 +184,39 @@ class PaymentProvider(models.Model):
             self.ifthenpay_accounts_info = ''
             self.url_base = ''
             return
+        self._ifthenpay_sync_from_token()
 
+    @api.onchange('state')
+    def _onchange_ifthenpay_state(self):
+        """ Refresh the APIToken data when the provider goes from disabled to enabled or test mode.
+
+        The stored data (gateway key, accounts, callback) may be outdated, or the APIToken may no
+        longer exist, after the provider was disabled. A failure only warns: the state change is kept.
+        """
+        if (
+            self.code != 'ifthenpay'
+            or not self.ifthenpay_api_key
+            or self._origin.state != 'disabled'
+            or self.state not in const.ACTIVE_STATES
+        ):
+            return
+        try:
+            self._ifthenpay_sync_from_token()
+        except UserError as e:
+            return {
+                'warning': {
+                    'title': "ifthenpay",
+                    'message': _(
+                        "Unable to update the APIToken data: %s\n"
+                        "Please check the APIToken in the ifthenpay backoffice.",
+                        e.args[0] if e.args else e,
+                    ),
+                },
+            }
+
+    def _ifthenpay_sync_from_token(self):
+        """ Fetch the store data of the APIToken from ifthenpay and (re)activate the callback. """
+        self.ensure_one()
         try:
             result = self._get_integration_api(self.ifthenpay_api_key)
             if result is None:
@@ -190,19 +230,19 @@ class PaymentProvider(models.Model):
 
             self.ifthenpay_accounts_info = "\n".join(cleaned_lines)
 
-            base_url = result.get('storeUrl')
             self.ifthenpay_store_name = result.get('storeName')
             self.ifthenpay_email_account = result.get('email')
             self.ifthenpay_gateway_key = result.get('gatewayKey')
             self.ifthenpay_expiry_days = result.get('expiryDays')
-            self.url_base = base_url
+            # Store URL of the ifthenpay backoffice: only displayed (and compared with the Odoo URL).
+            self.url_base = result.get('storeUrl')
 
-
+            # The callback must reach this Odoo: use its own URL, not the backoffice store URL.
             callback = '/payment/ifthenpay/s2s_callback?amount=[AMOUNT]&reference=[ORDER_ID]&apk=[ANTI_PHISHING_KEY]'
             payload = {
                 'apKey': result.get('tokenApi'),
                 'chave': result.get('gatewayKey'),
-                'urlCb': base_url + callback
+                'urlCb': self._ifthenpay_get_base_url() + callback
             }
             response = requests.post('https://api.ifthenpay.com/endpoint/callback/activation/?cms=odoo', json=payload, timeout=30)
             response.raise_for_status()

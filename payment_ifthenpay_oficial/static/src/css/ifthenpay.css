@@ -9,9 +9,13 @@
     overflow: hidden;
 }
 
+/* min-height: the iframe is hidden while it loads, so the body needs its own height for the
+   loading overlay (spinner) to be visible. Same size as the iframe below: no jump on load. */
 #ifthenpay_modal .modal-body {
     position: relative;
     padding: 0;
+    min-height: clamp(420px, calc(100vh - 8rem), 680px);
+    min-height: clamp(420px, calc(100dvh - 8rem), 680px);
 }
 
 /* Desktop: 680px high, reduced on short windows, never below 420px (the iframe scrolls). */
@@ -27,9 +31,11 @@
 
 /* Phones: the modal is fullscreen (modal-fullscreen-sm-down) and the iframe fills it. */
 @media (max-width: 575.98px) {
+    /* The fullscreen modal body already fills the screen (Bootstrap's flex: 1 1 auto). */
     #ifthenpay_modal .modal-body {
         display: flex;
         flex-direction: column;
+        min-height: 0;
     }
 
     #ifthenpay_iframe {

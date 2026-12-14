@@ -150,6 +150,12 @@ class IfthenpayController(http.Controller):
                 raise Forbidden()
 
             tx_sudo._process('ifthenpay', get_params)
+
+            # The customer is usually not on the payment status page here (e.g. Multibanco or MB WAY
+            # paid later): post-process (confirm the order) right away instead of waiting up to 10
+            # minutes for the cron. Not done in the iframe flow, where the status page does it.
+            if tx_sudo.state == 'done' and not tx_sudo.is_post_processed:
+                request.env.ref('payment.cron_post_process_payment_tx')._trigger()
             return "OK"
 
         except (BadRequest, Forbidden):
@@ -239,10 +245,8 @@ class IfthenpayController(http.Controller):
                 try:
                     return_tx = tx._ifthenpay_poll_status(tx_id_ifthen)
 
-                    if return_tx and return_tx.get("PaymentMethod") in ("CCARD", "APPLE", "GOOGLE") \
-                            and self._ifthenpay_tx_matches(tx, tx_id_ifthen, return_tx):
-                        # The payment is confirmed by the ifthenpay status API and matched against
-                        # this transaction above: process it directly (no anti-phishing key here).
+                    if return_tx and self._ifthenpay_tx_matches(tx, tx_id_ifthen, return_tx):
+                        # Processed directly: no anti-phishing key on this route.
                         tx.sudo()._process('ifthenpay', get_params)
                         return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template', {
                             'payment_status': 'success',

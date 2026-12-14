@@ -321,6 +321,14 @@ msgid "Unable to connect to ifthenpay. Please try again later."
 msgstr ""
 
 #. module: payment_ifthenpay_oficial
+#. odoo-python
+#: code:addons/payment_ifthenpay_oficial/models/payment_provider.py:0
+msgid ""
+"Unable to update the APIToken data: %s\n"
+"Please check the APIToken in the ifthenpay backoffice."
+msgstr ""
+
+#. module: payment_ifthenpay_oficial
 #. odoo-javascript
 #: code:addons/payment_ifthenpay_oficial/static/src/interactions/payment_form.js:0
 msgid "Unexpected response from the ifthenpay server."
