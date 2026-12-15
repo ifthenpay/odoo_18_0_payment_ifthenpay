@@ -65,6 +65,25 @@
 
 <section class="container mt-5">
   <div class="row">
+    <div class="col-12">
+      <h5 class="font-weight-bold">Point of Sale (optional)</h5>
+      <p class="mt-2">
+        To accept ifthenpay payments in the Point of Sale (QR code at the register or in the self-order kiosk):
+      </p>
+      <ol>
+        <li>Install the "Point of Sale online payment" module (and "POS Self-Order / Online Payment" for the kiosk).</li>
+        <li>Go to Point of Sale -> Configuration -> Payment Methods -> New, tick "Online Payment" and select ifthenpay in "Allowed Providers".</li>
+        <li>Add this payment method to your Point of Sale (Point of Sale -> Configuration -> Settings -> Payment Methods).</li>
+      </ol>
+      <p class="mt-2 text-muted">
+        <strong>Kiosk:</strong> the self-order kiosk does not accept cash payment methods. Remove "Cash" from the payment methods of the Point of Sale used as a kiosk.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="container mt-5">
+  <div class="row">
     <div class="col-md-6 mb-4">
       <img src="install_and_select_provider.png" class="img-fluid border" alt="Config Example">
     </div>
