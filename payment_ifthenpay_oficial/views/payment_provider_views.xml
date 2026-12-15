@@ -12,6 +12,7 @@
       <group name="provider_credentials" position="inside">
           <group invisible="code != 'ifthenpay'">
             <label for="ifthenpay_api_key"/><div class="o_row"><field name="ifthenpay_api_key"/></div>
+            <div colspan="2" class="text-muted small mb-2">Configure the APIToken while accessing Odoo through your store's public domain, so that ifthenpay can notify Odoo of the payments.</div>
             <label for="ifthenpay_gateway_key"/><div class="o_row"><field name="ifthenpay_gateway_key" readonly="1" force_save="1"/></div>
             <label for="ifthenpay_email_account"/><div class="o_row"><field name="ifthenpay_email_account" readonly="1" force_save="1"/></div>
             <label for="ifthenpay_store_name"/><div class="o_row"><field name="ifthenpay_store_name" readonly="1" force_save="1"/></div>

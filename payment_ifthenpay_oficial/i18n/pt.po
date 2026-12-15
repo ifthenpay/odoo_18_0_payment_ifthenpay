@@ -92,6 +92,15 @@ msgid "Configuration Error"
 msgstr "Erro de Configuração"
 
 #. module: payment_ifthenpay_oficial
+#: model_terms:ir.ui.view,arch_db:payment_ifthenpay_oficial.acquirer_form_ifthenpay
+msgid ""
+"Configure the APIToken while accessing Odoo through your store's public "
+"domain, so that ifthenpay can notify Odoo of the payments."
+msgstr ""
+"Configure o APIToken acedendo ao Odoo pelo domínio público da loja, para "
+"que a ifthenpay possa notificar o Odoo dos pagamentos."
+
+#. module: payment_ifthenpay_oficial
 #: model:ir.model.fields,field_description:payment_ifthenpay_oficial.field_payment_provider__ifthenpay_expiry_days
 msgid "Deadline"
 msgstr "Prazo"

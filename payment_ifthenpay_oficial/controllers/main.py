@@ -3,7 +3,7 @@ import hmac
 import json
 import logging
 from urllib.parse import unquote
-from werkzeug.exceptions import BadRequest, Forbidden
+from werkzeug.exceptions import BadRequest
 from odoo import http
 from odoo.http import request
 import requests
@@ -135,10 +135,13 @@ class IfthenpayController(http.Controller):
     # NOVA ROTA: Para a ifthenpay enviar o status de volta para o Odoo (Webhook / Notificacao)
     @http.route('/payment/ifthenpay/s2s_callback', type='http', auth='public', website=True, csrf=False)
     def ifthenpay_s2s_callback(self, **get_params):
+        # Every rejection gets the same 400 response, so that a caller cannot tell an unknown
+        # reference from a wrong anti-phishing key or a wrong amount.
+        rejected = BadRequest("Error: Invalid request")
         try:
             tx_sudo = request.env['payment.transaction'].sudo()._search_by_reference('ifthenpay', get_params)
             if not tx_sudo:
-                raise BadRequest("Error: Transaction not found")
+                raise rejected
 
             # Check the anti-phishing key before touching the transaction, so that a forged
             # callback cannot change its state.
@@ -147,9 +150,16 @@ class IfthenpayController(http.Controller):
             if not api_key or not hmac.compare_digest(received_key.encode(), api_key.encode()):
                 _logger.warning("ifthenpay_s2s_callback: Token recebido NAO CORRESPONDE a API Key configurada para a transacao %s. POSSIVEL TENTATIVA DE FRAUDE.",
                                 tx_sudo.reference)
-                raise Forbidden()
+                raise rejected
 
             tx_sudo._process('ifthenpay', get_params)
+
+            # Not done after processing: the amount didn't match (the transaction is set in error
+            # by `_validate_amount`). An already confirmed transaction stays done and gets "OK".
+            if tx_sudo.state != 'done':
+                _logger.warning("ifthenpay_s2s_callback: Transacao %s nao confirmada (estado %s): %s",
+                                tx_sudo.reference, tx_sudo.state, tx_sudo.state_message)
+                raise rejected
 
             # The customer is usually not on the payment status page here (e.g. Multibanco or MB WAY
             # paid later): post-process (confirm the order) right away instead of waiting up to 10
@@ -158,11 +168,11 @@ class IfthenpayController(http.Controller):
                 request.env.ref('payment.cron_post_process_payment_tx')._trigger()
             return "OK"
 
-        except (BadRequest, Forbidden):
+        except BadRequest:
             raise
         except Exception as e:
             _logger.exception("ifthenpay_s2s_callback: Erro ao processar notificacao de pagamento: %s", e)
-            raise BadRequest("Error: Internal server error")
+            raise rejected
 
     @http.route('/payment/ifthenpay/check_transaction_status', type='jsonrpc', auth='public', website=True, csrf=False)
     def ifthenpay_check_transaction_status(self, tx_reference, **kwargs):

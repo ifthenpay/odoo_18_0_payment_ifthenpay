@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
+import ipaddress
 import json
 import requests
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 import logging
 
 from odoo.addons.payment_ifthenpay_oficial import const
@@ -37,12 +38,41 @@ class PaymentProvider(models.Model):
         readonly=True
     )
 
+    @staticmethod
+    def _ifthenpay_is_public_url(url):
+        """ Whether `url` is an http(s) URL that ifthenpay and the customers can reach: not
+        localhost, a single-label host name or a private/loopback/link-local IP address. """
+        try:
+            parsed = urlparse(url or '')
+            host = parsed.hostname or ''
+        except ValueError:
+            return False
+        if parsed.scheme not in ('http', 'https') or not host:
+            return False
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            return host != 'localhost' and not host.endswith('.localhost') and '.' in host
+        return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_unspecified)
+
     def _ifthenpay_get_base_url(self):
-        """ Return the URL of this Odoo (the provider's website domain, else `web.base.url`),
-        without trailing slash. Used instead of the store URL of the ifthenpay backoffice, which
-        is typed by hand and may be outdated. """
+        """ Return the URL of this Odoo, without trailing slash: the URL of the current request,
+        else the provider's website domain, else `web.base.url`.
+
+        When that URL is not public (e.g. Odoo configured through localhost or the internal
+        network), the store URL of the ifthenpay backoffice is used instead, if it is public:
+        otherwise ifthenpay could not call the callback and the customer could not come back. """
         self.ensure_one()
-        return (self.get_base_url() or '').rstrip('/')
+        base_url = (self.get_base_url() or '').rstrip('/')
+        if not self._ifthenpay_is_public_url(base_url):
+            store_url = (self.url_base or '').strip().rstrip('/')
+            if store_url and '://' not in store_url:
+                store_url = 'https://' + store_url  # Typed by hand in the backoffice.
+            if self._ifthenpay_is_public_url(store_url):
+                _logger.info("ifthenpay: URL %s is not public, using the store URL %s instead.",
+                             base_url, store_url)
+                return store_url
+        return base_url
 
     def _get_api_url(self):
         self.ensure_one()
@@ -234,10 +264,10 @@ class PaymentProvider(models.Model):
             self.ifthenpay_email_account = result.get('email')
             self.ifthenpay_gateway_key = result.get('gatewayKey')
             self.ifthenpay_expiry_days = result.get('expiryDays')
-            # Store URL of the ifthenpay backoffice: only displayed (and compared with the Odoo URL).
+            # Store URL of the ifthenpay backoffice: fallback when the Odoo URL is not public.
             self.url_base = result.get('storeUrl')
 
-            # The callback must reach this Odoo: use its own URL, not the backoffice store URL.
+            # The callback must reach this Odoo: use its own URL (the store URL only as fallback).
             callback = '/payment/ifthenpay/s2s_callback?amount=[AMOUNT]&reference=[ORDER_ID]&apk=[ANTI_PHISHING_KEY]'
             payload = {
                 'apKey': result.get('tokenApi'),
