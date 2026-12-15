@@ -6,7 +6,7 @@
             <div t-if="pm_sudo.code == 'ifthenpay'"
                  class="ifthenpay-dynamic-icons d-inline-block align-middle"
                  style="margin-left: 10px; display: none;">
-                <p class="text-muted small mb-0" data-oe-translation="1">Loading payment methods...</p>
+                <p class="text-muted small mb-0">Loading payment methods...</p>
             </div>
         </xpath>
     </template>

@@ -20,20 +20,21 @@ class PaymentProvider(models.Model):
     )
     
     # --- Campos de Configuração da ifthenpay ---
-    ifthenpay_api_key = fields.Char(_("APIToken (backoffice)"), required_if_provider='ifthenpay', groups='base.group_user', help=_("The APIToken provided by ifthenpay."))
+    # Field labels and help texts are exported for translation automatically: no `_()` here.
+    ifthenpay_api_key = fields.Char("APIToken (backoffice)", required_if_provider='ifthenpay', groups='base.group_user', help="The APIToken provided by ifthenpay.")
     ifthenpay_email_account = fields.Char(
-        string=_("E-mail"),
-        help=_("The public business email solely used to identify the account with ifthenpay"),
+        string="E-mail",
+        help="The public business email solely used to identify the account with ifthenpay",
         default=lambda self: self.env.company.email,
         readonly=True
     )
-    ifthenpay_store_name = fields.Char(_("Store name"), groups='base.group_user', help=_("Name of your store."), readonly=True)
-    ifthenpay_gateway_key = fields.Char(_("Gateway Key"), groups='base.group_user', required_if_provider='ifthenpay', help=_("Gateway Key provided by ifthenpay."), readonly=True)
-    ifthenpay_expiry_days = fields.Char(_("Deadline"), groups='base.group_user', help=_("Payment link expiration period."), readonly=True)
-    url_base = fields.Char(_("URL"), groups='base.group_user', help=_("Store URL."), readonly=True)
+    ifthenpay_store_name = fields.Char("Store name", groups='base.group_user', help="Name of your store.", readonly=True)
+    ifthenpay_gateway_key = fields.Char("Gateway Key", groups='base.group_user', required_if_provider='ifthenpay', help="Gateway Key provided by ifthenpay.", readonly=True)
+    ifthenpay_expiry_days = fields.Char("Deadline", groups='base.group_user', help="Payment link expiration period.", readonly=True)
+    url_base = fields.Char("URL", groups='base.group_user', help="Store URL.", readonly=True)
     ifthenpay_accounts_info = fields.Text(
-        string=_("Accounts"),
-        help=_("List of accounts or data provided by ifthenpay. One per line."),
+        string="Accounts",
+        help="List of accounts or data provided by ifthenpay. One per line.",
         readonly=True
     )
 

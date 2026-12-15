@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
+import hmac
 import json
 import logging
 from urllib.parse import unquote
-import werkzeug # Para redirecionamentos
 from werkzeug.exceptions import BadRequest
 from odoo import http
 from odoo.http import request
@@ -57,7 +57,7 @@ class IfthenpayController(http.Controller):
 
         if not provider or provider.code != 'ifthenpay':
             _logger.error("ifthenpay: Provedor de pagamento invalido ou nao ifthenpay: %s", provider_id)
-            return {'error': 'Provedor de pagamento invalido.'}
+            return {'error': _('Invalid payment provider.')}
 
         tx_reference = extra_data.get('reference') if extra_data else tx_reference
         method_code = extra_data.get('method') if extra_data else method_code
@@ -69,7 +69,7 @@ class IfthenpayController(http.Controller):
 
         if not tx:
             _logger.error("ifthenpay: Transacao nao encontrada para referencia %s", tx_reference)
-            return {'error': 'Transacao nao encontrada.'}
+            return {'error': _('Transaction not found.')}
 
         if method_code == 'ifthenpay' or not method_code:
             try:
@@ -85,7 +85,7 @@ class IfthenpayController(http.Controller):
                 return {'error': str(e)}
         else:
             _logger.warning("ifthenpay: Metodo de pagamento nao suportado: %s", method_code)
-            return {'error': 'Metodo de pagamento nao suportado.'}
+            return {'error': _('Unsupported payment method.')}
     
     @http.route('/payment/ifthenpay/get_payment_methods_icons', type='json', auth='public', website=True)
     def ifthenpay_get_payment_methods_icons(self):
@@ -135,13 +135,49 @@ class IfthenpayController(http.Controller):
     # NOVA ROTA: Para a ifthenpay enviar o status de volta para o Odoo (Webhook / Notificacao)
     @http.route('/payment/ifthenpay/s2s_callback', type='http', auth='public', website=True, csrf=False)
     def ifthenpay_s2s_callback(self, **get_params):
+        # Every rejection gets the same 400 response, so that a caller cannot tell an unknown
+        # reference from a wrong anti-phishing key or a wrong amount.
+        rejected = BadRequest("Error: Invalid request")
         try:
-            request.env['payment.transaction'].sudo()._handle_notification_data('ifthenpay', get_params)
+            reference = get_params.get('reference')
+            tx_sudo = request.env['payment.transaction'].sudo().search([
+                ('reference', '=', reference),
+                ('provider_code', '=', 'ifthenpay'),
+            ], limit=1) if reference else None
+            if not tx_sudo:
+                _logger.warning("ifthenpay_s2s_callback: Transacao nao encontrada para referencia %s.", reference)
+                raise rejected
+
+            # Check the anti-phishing key before touching the transaction, so that a forged
+            # callback cannot change its state.
+            api_key = tx_sudo.provider_id.ifthenpay_api_key or ''
+            received_key = str(get_params.get('apk') or '')
+            if not api_key or not hmac.compare_digest(received_key.encode(), api_key.encode()):
+                _logger.warning("ifthenpay_s2s_callback: Token recebido NAO CORRESPONDE a API Key configurada para a transacao %s. POSSIVEL TENTATIVA DE FRAUDE.",
+                                tx_sudo.reference)
+                raise rejected
+
+            tx_sudo._handle_notification_data('ifthenpay', get_params)
+
+            # Not done after processing: the amount didn't match. The changes are rolled back with
+            # the 400 response. An already confirmed transaction stays done and gets "OK".
+            if tx_sudo.state != 'done':
+                _logger.warning("ifthenpay_s2s_callback: Transacao %s nao confirmada (estado %s): %s",
+                                tx_sudo.reference, tx_sudo.state, tx_sudo.state_message)
+                raise rejected
+
+            # The customer is usually not on the payment status page here (e.g. Multibanco or MB WAY
+            # paid later): post-process (confirm the order) right away instead of waiting up to 10
+            # minutes for the cron. Not done in the iframe flow, where the status page does it.
+            if not tx_sudo.is_post_processed:
+                request.env.ref('payment.cron_post_process_payment_tx')._trigger()
             return "OK"
 
+        except BadRequest:
+            raise
         except Exception as e:
             _logger.exception("ifthenpay_s2s_callback: Erro ao processar notificacao de pagamento: %s", e)
-            raise BadRequest("Error: Internal server error")
+            raise rejected
 
     @http.route('/payment/ifthenpay/check_transaction_status', type='json', auth='public', website=True, csrf=False)
     def ifthenpay_check_transaction_status(self, tx_reference, **kwargs):
@@ -149,23 +185,27 @@ class IfthenpayController(http.Controller):
         
         if not tx:
             _logger.warning("ifthenpay_check_transaction_status: Transacao Odoo nao encontrada para referencia %s.", tx_reference)
-            return {'status': 'error', 'message': 'Transaction not found.'}
+            return {'status': 'error', 'message': _('Transaction not found.')}
 
         if tx.state == 'done':
             return {'status': 'success'}
         elif tx.state == 'pending':
             return {'status': 'pending'}
         elif tx.state == 'cancel':
-            return {'status': 'error', 'message': 'Pagamento cancelado.'}
+            return {'status': 'error', 'message': _('Payment cancelled.')}
         elif tx.state == 'error':
-            return {'status': 'error', 'message': 'Erro no pagamento.'}
+            return {'status': 'error', 'message': _('Payment error.')}
         else: # draft, authorized, etc. - assume que não foi concluído ainda
-            return {'status': 'processing', 'message': 'Aguardando confirmacao do pagamento.'}
+            return {'status': 'processing', 'message': _('Awaiting payment confirmation.')}
 
     @http.route('/payment/ifthenpay/iframe_redirect', type='http', auth='public', website=True, csrf=False)
     def ifthenpay_iframe_redirect(self, **get_params):
         _logger.info("iframe_redirect recebido (dados): %s", get_params)
-        return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_redirect_template', {'params': get_params})
+        # The params are passed as a JSON string rendered in a data attribute (escaped by QWeb),
+        # never injected raw in a <script>: they come from the URL.
+        return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_redirect_template', {
+            'params_json': json.dumps(get_params),
+        })
 
 
     @http.route('/payment/ifthenpay/iframe_callback', type='http', auth='public', website=True, csrf=False)
@@ -220,27 +260,26 @@ class IfthenpayController(http.Controller):
                 try:
                     return_tx = tx._ifthenpay_poll_status(tx_id_ifthen)
 
-                    if return_tx and return_tx.get("PaymentMethod") in ("CCARD", "APPLE", "GOOGLE") \
-                            and self._ifthenpay_tx_matches(tx, tx_id_ifthen, return_tx):
-                        get_params['apk'] = provider.ifthenpay_api_key
-                        request.env['payment.transaction'].sudo()._handle_notification_data('ifthenpay', get_params)
+                    if return_tx and self._ifthenpay_tx_matches(tx, tx_id_ifthen, return_tx):
+                        # Paid according to the ifthenpay status API (any payment method).
+                        tx.sudo()._handle_notification_data('ifthenpay', get_params)
                         return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template', {
                             'payment_status': 'success',
-                            'message': 'Pagamento realizado com sucesso!',
+                            'message': _('Payment completed successfully!'),
                         })
                     else:
                         tx._set_pending(state_message=_('Payment initiated with ifthenpay, awaiting confirmation.'))
 
                 except requests.exceptions.RequestException as e:
                     _logger.error("Erro inesperado ao verificar o status da transacao %s: %s", tx_id_ifthen, e)
-                    tx._set_error(state_message=f'Ocorreu um erro inesperado: {e}')
+                    tx._set_error(state_message=_('An unexpected error occurred: %s', e))
                     return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template', {
                         'payment_status': 'failed',
                         'message': _("There was an error in the payment."),
                     })
                 except Exception as e:
                     _logger.error("Erro inesperado ao verificar o status da transacao %s: %s", tx_id_ifthen, e)
-                    tx._set_error(state_message=f'Ocorreu um erro inesperado: {e}')
+                    tx._set_error(state_message=_('An unexpected error occurred: %s', e))
                     return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template', {
                         'payment_status': 'failed',
                         'message': _("There was an error in the payment."),
@@ -249,14 +288,14 @@ class IfthenpayController(http.Controller):
                 tx._set_pending(state_message=_('Payment initiated with ifthenpay, awaiting confirmation.'))
 
         payment_status = 'pending'
-        message = 'Your payment is being processed and awaiting confirmation. Please wait.'
+        message = _('Your payment is being processed and awaiting confirmation. Please wait.')
 
         if tx.state == 'done':
             payment_status = 'success'
-            message = 'Pagamento realizado com sucesso!'
+            message = _('Payment completed successfully!')
         elif tx.state == 'cancel' or tx.state == 'error':
             payment_status = 'failed'
-            message = tx.state_message or 'O pagamento falhou ou foi cancelado.'
+            message = tx.state_message or _('The payment failed or was cancelled.')
 
         return request.render('payment_ifthenpay_oficial.ifthenpay_iframe_post_message_template', {
             'payment_status': payment_status,
