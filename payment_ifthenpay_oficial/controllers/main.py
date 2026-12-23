@@ -21,8 +21,15 @@ class IfthenpayController(http.Controller):
     @staticmethod
     def _ifthenpay_tx_matches(tx, tx_id_ifthen, return_tx):
         """ Ensure the ifthenpay transaction returned by the status API belongs to this Odoo
-        transaction: same reference (OrderId), same amount, and the TransactionId has not
-        already been used to confirm another Odoo transaction. """
+        transaction: paid to this shop's gateway key, same reference (OrderId), same amount,
+        and the TransactionId has not already been used to confirm another Odoo transaction. """
+        expected_key = (tx.provider_id.ifthenpay_gateway_key or '').strip()
+        received_key = str(return_tx.get('GatewayKey') or '').strip()
+        if not expected_key or not hmac.compare_digest(received_key.encode(), expected_key.encode()):
+            _logger.warning("ifthenpay: txid %s was not paid to this shop's gateway key (transaction %s).",
+                            tx_id_ifthen, tx.reference)
+            return False
+
         order_id = _ifthenpay_normalize_ref(return_tx.get('OrderId'))
         if order_id != _ifthenpay_normalize_ref(tx.reference):
             _logger.warning("ifthenpay: OrderId %s does not match transaction %s (txid %s).",

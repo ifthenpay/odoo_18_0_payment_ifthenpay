@@ -1,6 +1,6 @@
 {
     'name': "Payment Provider: ifthenpay gateway",
-    'version': '19.0.0.0.1',
+    'version': '19.0.0.0.2',
     'author': "ifthenpay",
     'sequence': 350,
     'category': 'Accounting/Payment Providers',
